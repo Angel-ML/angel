@@ -56,7 +56,7 @@ Runtime requirements: JDK 1.8, Scala 2.12, Spark 3.3.x (compiled against 3.3.1),
 
 - **Client**: write-idle heartbeats, a retry queue ordered by next retry time, a user request deadline (`angel.psagent.user.request.deadline.ms`, default 30 minutes), and bounded request thread pools that fail fast when saturated.
 - **Server**: automatic epoll selection, TCP_NODELAY, write watermarks, idle connection reclamation (`angel.netty.matrixtransfer.server.channel.idle.seconds`), and port-binding retries.
-- **PSF timeout protection**: `-Dangel.psf.timeout.ms` (default 5 minutes). On timeout, the Spark task fails and is retried, so jobs no longer hang indefinitely.
+- **Spark On Angel PSF timeout protection**: `-Dangel.psf.timeout.ms` (default 5 minutes). On timeout, the Spark task fails and is retried, so jobs no longer hang indefinitely.
 - **JVM tuning**: new `angel.{ps,worker}.jvm.overhead.mb` (default 1024), `angel.ps.jvm.g1.*`, and `angel.{am,ps,worker}.java.opts.append.mode`.
 
 ### 2.7 Code Organization and Compatibility Changes

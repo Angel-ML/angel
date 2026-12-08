@@ -29,6 +29,8 @@ We welcome everyone interested in machine learning or graph computing to contrib
 - [Model Partitioner](./docs/design/model_partitioner_en.md)
 - [SyncController](./docs/design/sync_controller_en.md)
 - [psFunc](./docs/design/psfFunc_en.md)
+- [Angel / Spark On Angel Unified Design (Word)](./docs/Angel_SparkOnAngel_Unified_Design.docx)
+- [Angel RPC Framework Design (Word)](./docs/Angel_RPC_Framework_Design.docx)
 - [Core API](./docs/apis/core_api_en.md)
 
 

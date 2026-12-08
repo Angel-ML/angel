@@ -25,6 +25,12 @@
     mvn clean package -Dmaven.test.skip=true
     ```
 
+    如果系统默认`protoc`不是2.5.0，可显式指定：
+
+    ```bash
+    mvn clean package -Dmaven.test.skip=true -DprotocCommand=/path/to/protoc-2.5.0
+    ```
+
     编译完成后，在`dist/target`生成`angel-${version}-bin.zip`。该命令跳过测试，构建成功不代表所有算法已验证。
 
     2.2. **使用docker编译**

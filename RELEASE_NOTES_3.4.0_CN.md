@@ -56,7 +56,7 @@ Angel 3.4.0 是一个以**图计算能力扩充、部署方式扩展和稳定性
 
 - 客户端：写空闲心跳、按下次重试时间排序的失败重试队列、用户请求截止时间（`angel.psagent.user.request.deadline.ms`，默认 30 分钟）、请求线程池改为有界队列，满载时快速失败。
 - 服务端：自动选择 epoll、TCP_NODELAY、写水位线、空闲连接回收（`angel.netty.matrixtransfer.server.channel.idle.seconds`）、端口绑定重试。
-- PSF 调用超时保护：`-Dangel.psf.timeout.ms`（默认 5 分钟），超时后让 Spark task 失败并触发重试，避免作业无限挂起。
+- Spark On Angel PSF 调用超时保护：`-Dangel.psf.timeout.ms`（默认 5 分钟），超时后让 Spark task 失败并触发重试，避免作业无限挂起。
 - JVM 调优：新增 `angel.{ps,worker}.jvm.overhead.mb`（默认 1024）、`angel.ps.jvm.g1.*`、`angel.{am,ps,worker}.java.opts.append.mode`。
 
 ### 7. 代码组织与兼容性变更

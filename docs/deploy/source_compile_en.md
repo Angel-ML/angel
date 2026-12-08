@@ -24,6 +24,12 @@
     mvn clean package -Dmaven.test.skip=true
     ```
 
+    If the default `protoc` is not 2.5.0, point Maven at the expected binary explicitly:
+
+    ```bash
+    mvn clean package -Dmaven.test.skip=true -DprotocCommand=/path/to/protoc-2.5.0
+    ```
+
     The distribution `angel-${version}-bin.zip` is generated under `dist/target`. This command skips tests; a successful build does not mean every algorithm has been verified.
 
    2.2. **Compile By Docker**

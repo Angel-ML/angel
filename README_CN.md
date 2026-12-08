@@ -30,6 +30,8 @@
 * [模型切分（modelPartitioner）](./docs/design/model_partitioner.md)
 * [异步控制（syncController）](./docs/design/sync_controller.md)
 * [定制函数（psFunc）](./docs/design/psfFunc.md)
+* [Angel / Spark On Angel 统一设计文档（Word）](./docs/Angel_SparkOnAngel_Unified_Design.docx)
+* [Angel RPC 框架详细设计文档（Word）](./docs/Angel_RPC_Framework_Design.docx)
 * [核心接口](./docs/apis/core_api.md)
 * [周边辅助](./docs/assistant/hobby_api.md)
 
