@@ -130,7 +130,8 @@ public class StandaloneRemoteLauncher {
     cmd.add("-o");
     cmd.add("BatchMode=yes");
     cmd.add(localFile.getAbsolutePath());
-    cmd.add(sshUser + "@" + host + ":" + remotePath);
+    // The remote side interprets the path through a shell, so it must be quoted.
+    cmd.add(sshUser + "@" + host + ":" + shellQuote(remotePath));
     runAndWait(cmd, "scp", host);
   }
 

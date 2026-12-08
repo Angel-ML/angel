@@ -2596,6 +2596,12 @@ public class AngelConf extends Configuration {
   public static final String ANGEL_RPC_ALLOWED_PROTOCOLS =
       ANGEL_PREFIX + "rpc.allowed.protocols";
 
+  /**
+   * Optional allow list of PSF implementation class names that a PS may instantiate. Empty (the
+   * default) accepts any GetFunc/UpdateFunc, because user PSFs live in arbitrary packages.
+   */
+  public static final String ANGEL_PSF_ALLOWED_CLASSES = ANGEL_PREFIX + "psf.allowed.classes";
+
   /** Reject a psRegister that tries to replace an already registered PS location. */
   public static final String ANGEL_PS_REGISTER_STRICT =
       ANGEL_PREFIX + "ps.register.strict.enabled";

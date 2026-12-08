@@ -231,6 +231,7 @@ public class UserRequestAdapter {
     if (expired.isEmpty()) {
       return;
     }
+    int failed = 0;
     for (Integer id : expired) {
       UserRequest req = requests.get(id);
       if (req == null) {
@@ -247,9 +248,12 @@ public class UserRequestAdapter {
           + " a partition response is likely permanently stuck.";
       LOG.error(msg);
       requestError(id, msg);
+      failed++;
     }
-    long total = watchdogFailedCount.addAndGet(expired.size());
-    LOG.warn("Deadline watchdog failed " + expired.size() + " request(s) this tick"
+    // Count only the requests that were really failed by this tick, not the ids that had
+    // already completed normally in the meantime.
+    long total = watchdogFailedCount.addAndGet(failed);
+    LOG.warn("Deadline watchdog failed " + failed + " request(s) this tick"
         + " (cumulative=" + total + ")");
   }
 

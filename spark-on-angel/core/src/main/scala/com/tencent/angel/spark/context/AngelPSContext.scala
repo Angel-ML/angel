@@ -41,6 +41,9 @@ import scala.collection.JavaConverters._
 import scala.collection.mutable.ArrayBuffer
 import scala.collection.{Map, mutable}
 import com.tencent.angel.ps.storage.partitioner.Partitioner
+import org.slf4j.LoggerFactory
+import scala.reflect.ClassTag
+import scala.util.control.NonFatal
 
 /**
   * AngelPSContext for driver and executor, it is an implement of `PSContext`
@@ -188,6 +191,10 @@ class AngelPSContext(contextId: Int, angelCtx: AngelContext) extends PSContext {
 
   def destroyVectorPool(poolId: Int): Unit = {
     val pool = psVectorPools.remove(poolId)
+    if (pool == null) {
+      // Already destroyed (or never created): destroying twice must not throw.
+      return
+    }
     pool.destroy()
     // destroy matrix
     destroyMatrix(poolId)
@@ -255,12 +262,14 @@ class AngelPSContext(contextId: Int, angelCtx: AngelContext) extends PSContext {
 
 
   protected def stop() {
-    matrixMetaMap.foreach { entry =>
-      destroyMatrix(entry._1)
-    }
-
-    if (psAgent != null) {
-      psAgent.stop()
+    try {
+      // Destroying removes entries from matrixMetaMap, so never iterate the live map.
+      AngelPSContext.releaseMatrices(matrixMetaMap, destroyMatrix _)
+    } finally {
+      // A failing release must not skip stopping the PSAgent and its network threads.
+      if (psAgent != null) {
+        psAgent.stop()
+      }
     }
   }
 
@@ -296,6 +305,25 @@ object AngelPSContext {
   private val MASTER_PORT = "angel.master.port"
   private val TOTAL_CORES = "angel.ps.total.cores"
   private val CONF_KEYS = "angel.conf.keys"
+
+  /**
+   * Releases every matrix of `matrixMetaMap` through `destroyMatrix`. The ids are snapshotted
+   * first because `destroyMatrix` removes entries from the same map, and one failing release
+   * must not prevent the remaining matrices from being released.
+   */
+  private[spark] def releaseMatrices[T: ClassTag](matrixMetaMap: mutable.Map[T, _],
+      destroyMatrix: T => Unit): Unit = {
+    val ids = matrixMetaMap.keys.toArray
+    ids.foreach { id =>
+      try {
+        destroyMatrix(id)
+      } catch {
+        case NonFatal(e) =>
+          LoggerFactory.getLogger(classOf[AngelPSContext])
+            .warn("Failed to release matrix " + id + " during shutdown", e)
+      }
+    }
+  }
 
   private var angelClient: com.tencent.angel.client.AngelPSClient = _
   // Client used when Spark attaches to an externally-launched Angel PS cluster. It is

@@ -16,13 +16,15 @@ import java.lang.reflect.Constructor;
 import java.util.concurrent.ConcurrentHashMap;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.apache.hadoop.conf.Configuration;
 
 public class PSFGetHandler extends Handler {
 
-  private static final Log LOG = LogFactory.getLog(WorkerPool.class);
+  private static final Log LOG = LogFactory.getLog(PSFGetHandler.class);
   private static final ConcurrentHashMap<String, Constructor<? extends GetFunc>> GET_FUNC_CTOR_CACHE =
       new ConcurrentHashMap<>();
   private final boolean metricEnable;
+  private final Configuration conf;
   /**
    * Process-wide PS RPC metrics singleton. Cached as a final reference so the hot
    * path doesn't repeat the static getInstance() call. The recordPsf method is a
@@ -34,6 +36,7 @@ public class PSFGetHandler extends Handler {
   public PSFGetHandler(PSContext context) {
     super(context);
     this.metricEnable = context.getMetricsEnable();
+    this.conf = context.getConf();
   }
 
   @Override
@@ -85,19 +88,18 @@ public class PSFGetHandler extends Handler {
   }
 
   @SuppressWarnings("unchecked")
-  private static Constructor<? extends GetFunc> resolveConstructor(String className)
+  private Constructor<? extends GetFunc> resolveConstructor(String className)
       throws ClassNotFoundException, NoSuchMethodException {
+    // Validate before the cache lookup so a PSF that is not allowed is rejected even when
+    // another handler instance already cached it.
+    com.tencent.angel.security.RpcClassGuard.checkPsfClass(className, conf, GetFunc.class);
     Constructor<? extends GetFunc> cached = GET_FUNC_CTOR_CACHE.get(className);
     if (cached != null) {
       return cached;
     }
 
-    Class<?> raw = Class.forName(className);
-    if (!GetFunc.class.isAssignableFrom(raw)) {
-      throw new IllegalArgumentException(className + " is not a GetFunc");
-    }
     Constructor<? extends GetFunc> created =
-        ((Class<? extends GetFunc>) raw).getDeclaredConstructor();
+        ((Class<? extends GetFunc>) Class.forName(className)).getDeclaredConstructor();
     created.setAccessible(true);
     Constructor<? extends GetFunc> raced = GET_FUNC_CTOR_CACHE.putIfAbsent(className, created);
     return raced != null ? raced : created;

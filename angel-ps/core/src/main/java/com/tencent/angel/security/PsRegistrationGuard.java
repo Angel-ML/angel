@@ -38,18 +38,42 @@ public final class PsRegistrationGuard {
     if (value.startsWith("/")) {
       value = value.substring(1);
     }
+    if (value.startsWith("[")) {
+      // RFC 3986 form: [2001:db8::1]:54321
+      int close = value.indexOf(']');
+      if (close < 0) {
+        return null;
+      }
+      String host = value.substring(1, close);
+      return host.isEmpty() ? null : host;
+    }
+    int colons = countChar(value, ':');
+    // "10.0.0.1:54321" has one separator, a full unbracketed IPv6 address plus port has eight
+    // colons (e.g. 0:0:0:0:0:0:0:1:54321). A bare compressed IPv6 address such as fe80::1 must
+    // be kept as is.
     int colon = value.lastIndexOf(':');
-    if (colon > 0) {
+    if (colon > 0 && (colons == 1 || colons >= 7)) {
       value = value.substring(0, colon);
     }
     return value.isEmpty() ? null : value;
+  }
+
+  private static int countChar(String value, char c) {
+    int count = 0;
+    for (int i = 0; i < value.length(); i++) {
+      if (value.charAt(i) == c) {
+        count++;
+      }
+    }
+    return count;
   }
 
   private static boolean sameHost(String left, String right) {
     if (left == null || right == null) {
       return false;
     }
-    return left.equals(right) || (isLoopback(left) && isLoopback(right));
+    return left.equals(right) || left.equalsIgnoreCase(right)
+        || (isLoopback(left) && isLoopback(right));
   }
 
   private static boolean isLoopback(String host) {

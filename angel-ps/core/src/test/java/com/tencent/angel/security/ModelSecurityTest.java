@@ -5,6 +5,7 @@ import com.tencent.angel.conf.AngelConf;
 import com.tencent.angel.master.MasterProtocol;
 import com.tencent.angel.model.output.format.BinaryCSRFormat;
 import com.tencent.angel.model.output.format.MatrixFormatImpl;
+import com.tencent.angel.protobuf.generated.MLProtos.Pair;
 import org.apache.hadoop.conf.Configuration;
 import org.apache.hadoop.fs.FileSystem;
 import org.apache.hadoop.fs.Path;
@@ -13,6 +14,8 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
@@ -165,6 +168,70 @@ public class ModelSecurityTest {
     assertFalse(PsRegistrationGuard.sourceMatches("/10.0.0.9:54321", advertised, true));
     assertTrue(PsRegistrationGuard.sourceMatches("/10.0.0.9:54321", advertised, false));
     assertEquals("10.0.0.9", PsRegistrationGuard.extractRemoteIp("/10.0.0.9:54321"));
+  }
+
+  @Test
+  public void extractRemoteIpHandlesIpv6Forms() {
+    assertEquals("::1", PsRegistrationGuard.extractRemoteIp("/[::1]:54321"));
+    assertEquals("fe80::1", PsRegistrationGuard.extractRemoteIp("fe80::1"));
+    assertEquals("10.0.0.9", PsRegistrationGuard.extractRemoteIp("/10.0.0.9:54321"));
+    assertTrue(PsRegistrationGuard.sourceMatches("/[::1]:54321", new Location("::1", 6666), true));
+    assertFalse(PsRegistrationGuard.sourceMatches("/[fe80::1]:54321",
+        new Location("127.0.0.1", 6666), true));
+    assertEquals("0:0:0:0:0:0:0:1",
+        PsRegistrationGuard.extractRemoteIp("/0:0:0:0:0:0:0:1:54321"));
+    assertTrue(PsRegistrationGuard.sourceMatches("/[FE80::1]:54321",
+        new Location("fe80::1", 6666), true));
+  }
+
+  @Test
+  public void setParamsCannotOverrideSecurityGuards() {
+    Configuration conf = new Configuration();
+    conf.set(AngelConf.ANGEL_MODEL_PATH_ALLOWED_ROOTS, "file:///allowed");
+    conf.set(AngelConf.ANGEL_PSF_ALLOWED_CLASSES, AllowedPsf.class.getName());
+    MasterParamGuard.apply(conf, pairs("ml.epoch", "10"));
+    assertEquals("10", conf.get("ml.epoch"));
+
+    String[] guarded = {
+        AngelConf.ANGEL_MODEL_PATH_ALLOWED_ROOTS,
+        AngelConf.ANGEL_MODEL_FORMAT_ALLOWED_CLASSES,
+        AngelConf.ANGEL_PSF_ALLOWED_CLASSES,
+        AngelConf.ANGEL_RPC_ALLOWED_PROTOCOLS,
+        AngelConf.ANGEL_PS_REGISTER_STRICT,
+        AngelConf.ANGEL_PS_REGISTER_SOURCE_CHECK,
+        AngelConf.ANGEL_MODEL_OWNER_CHECK,
+        AngelConf.ANGEL_MODEL_SAFE_OVERWRITE,
+        AngelConf.ANGEL_JOB_OUTPUT_PATH_DELETEONEXIST,
+        AngelConf.USER_NAME,
+    };
+    for (String key : guarded) {
+      String before = conf.get(key);
+      try {
+        MasterParamGuard.apply(conf, pairs(key, "overwritten"));
+        fail("setParams must not override " + key);
+      } catch (IllegalArgumentException expected) {
+        assertEquals(before, conf.get(key));
+      }
+    }
+    // A rejected batch must not apply any of its pairs.
+    try {
+      MasterParamGuard.apply(conf, pairs("ml.epoch", "20", AngelConf.ANGEL_MODEL_SAFE_OVERWRITE,
+          "false"));
+      fail("a batch with a protected key must be rejected as a whole");
+    } catch (IllegalArgumentException expected) {
+      assertEquals("10", conf.get("ml.epoch"));
+    }
+  }
+
+  private static List<Pair> pairs(String... keyValues) {
+    List<Pair> pairs = new ArrayList<>();
+    for (int i = 0; i < keyValues.length; i += 2) {
+      pairs.add(Pair.newBuilder().setKey(keyValues[i]).setValue(keyValues[i + 1]).build());
+    }
+    return pairs;
+  }
+
+  public static class AllowedPsf {
   }
 
   private void assertInvalid(String rawPath, String operation) {

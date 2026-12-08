@@ -1549,10 +1549,8 @@ public class MasterService extends AbstractService implements MasterProtocol {
   public SetParamsResponse setParams(RpcController controller, SetParamsRequest request)
       throws ServiceException {
     List<Pair> kvs = request.getKvsList();
-    int size = kvs.size();
-    for (int i = 0; i < size; i++) {
-      context.getConf().set(kvs.get(i).getKey(), kvs.get(i).getValue());
-    }
+    // setParams is unauthenticated: it must not be able to rewrite the security guards.
+    com.tencent.angel.security.MasterParamGuard.apply(context.getConf(), kvs);
 
     return SetParamsResponse.newBuilder().build();
   }

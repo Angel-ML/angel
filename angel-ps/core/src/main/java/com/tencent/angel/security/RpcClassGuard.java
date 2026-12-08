@@ -62,6 +62,37 @@ public final class RpcClassGuard {
     }
   }
 
+  /**
+   * Checks a PSF class name that arrived on the data plane wire.
+   *
+   * <p>The type check is always enforced. The class allow list
+   * ({@link AngelConf#ANGEL_PSF_ALLOWED_CLASSES}) is opt-in: user PSFs live in arbitrary
+   * packages, so an empty list keeps the historical behaviour.</p>
+   */
+  public static void checkPsfClass(String className, Configuration conf, Class<?> psfType)
+      throws ClassNotFoundException {
+    if (className == null || className.isEmpty()) {
+      throw new ClassNotFoundException("empty PSF class name");
+    }
+    if (!psfType.isAssignableFrom(loadClass(className))) {
+      throw new ClassNotFoundException("PSF class " + className + " is not a "
+          + psfType.getSimpleName());
+    }
+    Collection<String> allowed = conf == null ? null
+        : conf.getTrimmedStringCollection(AngelConf.ANGEL_PSF_ALLOWED_CLASSES);
+    if (allowed != null && !allowed.isEmpty() && !allowed.contains(className)) {
+      throw new ClassNotFoundException("PSF class " + className + " is not allowed");
+    }
+  }
+
+  private static Class<?> loadClass(String className) throws ClassNotFoundException {
+    try {
+      return Class.forName(className);
+    } catch (LinkageError e) {
+      throw new ClassNotFoundException("PSF class " + className + " cannot be loaded", e);
+    }
+  }
+
   private static boolean isExplicitlyAllowed(String className, Configuration conf, String key) {
     if (conf == null) {
       return false;

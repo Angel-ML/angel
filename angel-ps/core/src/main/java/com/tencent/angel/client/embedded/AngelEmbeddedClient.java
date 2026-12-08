@@ -71,7 +71,7 @@ public class AngelEmbeddedClient extends AngelClient {
       checkParameters(conf);
       handleDeprecatedParameters(conf);
 
-      this.appId = ApplicationId.newInstance(System.currentTimeMillis(), new Random().nextInt());
+      // 3. use one application id for the job directory, the job id and the local cluster
       ApplicationAttemptId appAttemptId = ApplicationAttemptId.newInstance(appId, 0);
 
       LocalClusterContext clusterContext = LocalClusterContext.get();
@@ -94,7 +94,7 @@ public class AngelEmbeddedClient extends AngelClient {
 
       updateMaster(10);
     } catch (Exception x) {
-      LOG.error("start angel master in standalone mode failed.", x);
+      LOG.error("start angel master in embedded mode failed.", x);
       throw new AngelException(x);
     }
   }
@@ -153,7 +153,8 @@ public class AngelEmbeddedClient extends AngelClient {
       break;
     }
 
-    if (tryTime >= maxWaitSeconds && masterLocation == null) {
+    if (master == null) {
+      // masterLocation is already known here; the condition must be about the RPC client.
       throw new IOException("wait for master location timeout");
     }
   }

@@ -134,13 +134,20 @@ public class AngelKubernetesClient extends AngelClient {
             LOG.info("start pss success");
         } catch (Exception x) {
             LOG.error("submit application to kubernetes cluster failed.", x);
+            // The master pod (and its launcher thread) may already be running: do not
+            // leave an orphan pod behind when the submission is abandoned.
+            kill();
             throw new AngelException(x);
         }
     }
 
     @Override public void kill() {
         if (k8sClientApp != null) {
-            k8sClientApp.deleteMasterPod();
+            try {
+                k8sClientApp.deleteMasterPod();
+            } catch (Exception x) {
+                LOG.error("delete master pod failed.", x);
+            }
         }
     }
 

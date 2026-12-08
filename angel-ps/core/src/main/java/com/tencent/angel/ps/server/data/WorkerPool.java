@@ -407,7 +407,15 @@ public class WorkerPool {
         if (useUnlockRPC) {
           handleLockFree(header, in, ctx, serverTimes);
         } else {
-          getWorker(ctx).execute(new Processor(header, in, ctx, serverTimes));
+          Processor processor = new Processor(header, in, ctx, serverTimes);
+          try {
+            getWorker(ctx).execute(processor);
+          } catch (java.util.concurrent.RejectedExecutionException x) {
+            // The request never reached a worker: undo the bookkeeping and release the input.
+            ByteBufUtils.releaseBuf(in);
+            runningContext.after(header.clientId, header.seqId);
+            throw x;
+          }
         }
       } else {
         handle(header, in, ctx, serverTimes);

@@ -64,6 +64,9 @@ public class StandaloneContainerLauncher extends ContainerLauncher {
 
   private static final Log LOG = LogFactory.getLog(StandaloneContainerLauncher.class);
 
+  /** Upper bound for waiting on a child / ssh process during cleanup. */
+  private static final long CLEANUP_WAIT_SECONDS = 30L;
+
   private final AMContext context;
 
   /** Tracked child / ssh processes keyed by attempt id. */
@@ -161,7 +164,13 @@ public class StandaloneContainerLauncher extends ContainerLauncher {
       // necessary for normal shutdown paths.
       process.destroy();
       try {
-        process.waitFor();
+        // This runs on the master event dispatch thread: never wait without a bound.
+        if (!process.waitFor(CLEANUP_WAIT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)) {
+          LOG.warn("Standalone process for " + id + " did not exit in " + CLEANUP_WAIT_SECONDS
+              + "s, destroying it forcibly");
+          process.destroyForcibly();
+          process.waitFor(CLEANUP_WAIT_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
+        }
       } catch (InterruptedException ignored) {
         Thread.currentThread().interrupt();
       }

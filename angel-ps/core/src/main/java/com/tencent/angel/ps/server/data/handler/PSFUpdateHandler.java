@@ -15,12 +15,14 @@ import java.lang.reflect.Constructor;
 import java.util.concurrent.ConcurrentHashMap;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.apache.hadoop.conf.Configuration;
 
 public class PSFUpdateHandler extends Handler {
-  private static final Log LOG = LogFactory.getLog(WorkerPool.class);
+  private static final Log LOG = LogFactory.getLog(PSFUpdateHandler.class);
   private static final ConcurrentHashMap<String, Constructor<? extends UpdateFunc>> UPDATE_FUNC_CTOR_CACHE =
       new ConcurrentHashMap<>();
   private final boolean metricEnable;
+  private final Configuration conf;
   /** See PSFGetHandler#rpcMetrics for rationale. */
   private final MatrixTransportServerMetrics rpcMetrics =
       MatrixTransportServerMetrics.getInstance();
@@ -28,6 +30,7 @@ public class PSFUpdateHandler extends Handler {
   public PSFUpdateHandler(PSContext context) {
     super(context);
     this.metricEnable = context.getMetricsEnable();
+    this.conf = context.getConf();
   }
 
   @Override
@@ -74,19 +77,18 @@ public class PSFUpdateHandler extends Handler {
   }
 
   @SuppressWarnings("unchecked")
-  private static Constructor<? extends UpdateFunc> getOrCreateConstructor(String className)
+  private Constructor<? extends UpdateFunc> getOrCreateConstructor(String className)
       throws ClassNotFoundException, NoSuchMethodException {
+    // Validate before the cache lookup so a PSF that is not allowed is rejected even when
+    // another handler instance already cached it.
+    com.tencent.angel.security.RpcClassGuard.checkPsfClass(className, conf, UpdateFunc.class);
     Constructor<? extends UpdateFunc> cached = UPDATE_FUNC_CTOR_CACHE.get(className);
     if (cached != null) {
       return cached;
     }
 
-    Class<?> raw = Class.forName(className);
-    if (!UpdateFunc.class.isAssignableFrom(raw)) {
-      throw new IllegalArgumentException(className + " is not an UpdateFunc");
-    }
     Constructor<? extends UpdateFunc> created =
-        ((Class<? extends UpdateFunc>) raw).getDeclaredConstructor();
+        ((Class<? extends UpdateFunc>) Class.forName(className)).getDeclaredConstructor();
     created.setAccessible(true);
     Constructor<? extends UpdateFunc> raced = UPDATE_FUNC_CTOR_CACHE.putIfAbsent(className, created);
     return raced != null ? raced : created;
