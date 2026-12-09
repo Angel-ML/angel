@@ -32,6 +32,12 @@
 
     The distribution `angel-${version}-bin.zip` is generated under `dist/target`. This command skips tests; a successful build does not mean every algorithm has been verified.
 
+    **Always build the distribution from a clean `target`**: a plain `mvn package` reuses the classes already present in `target/classes`. If the project was compiled by an IDE, failed compilation stubs may be left behind (they contain `Unresolved compilation problems` and do not extend their real superclass); such classes end up in the distribution and fail at runtime with a `VerifyError`. Use the release script, which cleans first and rejects such artifacts:
+
+    ```bash
+    ./release-build.sh -DprotocCommand=/path/to/protoc-2.5.0
+    ```
+
    2.2. **Compile By Docker**
 
        If there is a docker environment, you can directly execute the script ```sh docker-build.sh``` to compile.

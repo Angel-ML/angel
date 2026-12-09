@@ -33,6 +33,12 @@
 
     编译完成后，在`dist/target`生成`angel-${version}-bin.zip`。该命令跳过测试，构建成功不代表所有算法已验证。
 
+    **发布包务必从干净的`target`构建**：`mvn package`（不带`clean`）会复用`target/classes`里已有的class，如果此前用IDE编译过，可能残留Eclipse编译器产生的错误占位class（特征是内含`Unresolved compilation problems`、且不继承真实父类），这类class会被打进发布包，运行期直接抛`VerifyError`。推荐直接用根目录下的发布脚本，它会先`clean`、打包后再扫描一遍并拒绝这种产物：
+
+    ```bash
+    ./release-build.sh -DprotocCommand=/path/to/protoc-2.5.0
+    ```
+
     2.2. **使用docker编译**
 
             如果有安装docker环境, 直接执行根目录下的`docker-build.sh`脚本即可编译，不需要手动安装依赖; 编译完成后`dist`目录下会生成发布包：`angel-${version}-bin.zip`
