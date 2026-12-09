@@ -91,9 +91,11 @@ object UnivariateTimeSeriesUtil {
     * Trim trailing NaNs from a series.
     */
   def trimTrailing(ts: Vector): Vector = {
+    // lastNotNaN returns an index, not a length: the range must include it, and index 0 is a
+    // valid (single element) series.
     val end = lastNotNaN(ts)
-    if (end > 0) {
-      Vectors.dense(util.Arrays.copyOfRange(ts.toArray, 0, end))
+    if (end >= 0) {
+      Vectors.dense(util.Arrays.copyOfRange(ts.toArray, 0, end + 1))
     } else {
       Vectors.zeros(0)
     }
@@ -159,7 +161,8 @@ object UnivariateTimeSeriesUtil {
     val result = values.copy.toArray
     var lastExisting = -1
     var nextExisting = -1
-    var i = 1
+    // Start at 0: a leading NaN has no previous value and used to be left untouched.
+    var i = 0
     while (i < result.length) {
       if (result(i).isNaN) {
         if (nextExisting < i) {
@@ -330,6 +333,9 @@ object UnivariateTimeSeriesUtil {
     * @return upsampled vector filled with zeros or NaN, as specified by user
     */
   def upsample(values: Vector, n: Int, phase: Int = 0, useZero: Boolean = false): DenseVector = {
+    require(n > 0, s"n must be positive, but was $n")
+    require(phase >= 0 && phase < n,
+      s"phase must be in [0, $n), but was $phase: the last sample would not fit into the result")
     val filler = if (useZero) 0 else Double.NaN
     val origLen = values.size
     val newLen = origLen * n

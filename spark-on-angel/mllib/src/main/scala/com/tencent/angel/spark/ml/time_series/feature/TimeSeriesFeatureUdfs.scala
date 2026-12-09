@@ -162,7 +162,18 @@ private[time_series] object TimeSeriesFeatureFunctions extends Serializable {
   }
 
   private[time_series] val getLastLocationOfMaximum = (v: Vector) => {
-    1 - getFirstLocationOfMaximum(Vectors.dense(v.toArray.reverse))
+    // 1 - firstLocation(reverse) yields (size - i) / size, one position too far right.
+    if (isNullable(v, 1)) {
+      Double.NaN
+    } else {
+      var maxLocation = 0
+      var i = 1
+      while (i < v.size) {
+        if (v(i) >= v(maxLocation)) maxLocation = i
+        i += 1
+      }
+      maxLocation.toDouble / v.size
+    }
   }
 
   private[time_series] val getFirstLocationOfMinimum = (v: Vector) => {
@@ -182,7 +193,18 @@ private[time_series] object TimeSeriesFeatureFunctions extends Serializable {
   }
 
   private[time_series] val getLastLocationOfMinimum = (v: Vector) => {
-    1 - getFirstLocationOfMinimum(Vectors.dense(v.toArray.reverse))
+    // Last occurrence of the minimum, normalised by the series length.
+    if (isNullable(v, 1)) {
+      Double.NaN
+    } else {
+      var minLocation = 0
+      var i = 1
+      while (i < v.size) {
+        if (v(i) <= v(minLocation)) minLocation = i
+        i += 1
+      }
+      minLocation.toDouble / v.size
+    }
   }
 
   private[time_series] val isHasDuplicate = (v: Vector) => {
