@@ -300,7 +300,7 @@ public class MultiGraphNode implements IElement {
       ByteBufSerdeUtils.serializeInt(output, aliasTables.size());
       for (Map.Entry<String, AliasTable> pair: aliasTables.entrySet()) {
         ByteBufSerdeUtils.serializeBytes(output, pair.getKey().getBytes());
-        pair.getValue().serialize(output);
+        ByteBufSerdeUtils.serializeObject(output, pair.getValue());
       }
     } else {
       ByteBufSerdeUtils.serializeInt(output, 0);
@@ -364,6 +364,9 @@ public class MultiGraphNode implements IElement {
 
     int aliasTableSize = ByteBufSerdeUtils.deserializeInt(input);
     if (aliasTableSize > 0) {
+      if (aliasTables == null) {
+        aliasTables = new HashMap<>();
+      }
       for (int i = 0; i < aliasTableSize; i++) {
         String key = new String(ByteBufSerdeUtils.deserializeBytes(input));
         AliasTable aliasTable = (AliasTable)ByteBufSerdeUtils.deserializeObject(input);
@@ -413,7 +416,7 @@ public class MultiGraphNode implements IElement {
     if (aliasTables != null) {
       for (Map.Entry<String, AliasTable> pair: aliasTables.entrySet()) {
         len += ByteBufSerdeUtils.serializedBytesLen(pair.getKey().getBytes());
-        len += pair.getValue().bufferLen();
+        len += ByteBufSerdeUtils.serializedObjectLen(pair.getValue());
       }
     }
     return len;
@@ -481,7 +484,7 @@ public class MultiGraphNode implements IElement {
       StreamSerdeUtils.serializeInt(output, aliasTables.size());
       for (Map.Entry<String, AliasTable> pair: aliasTables.entrySet()) {
         StreamSerdeUtils.serializeBytes(output, pair.getKey().getBytes());
-        pair.getValue().serialize(output);
+        StreamSerdeUtils.serializeObject(output, pair.getValue());
       }
     } else {
       StreamSerdeUtils.serializeInt(output, 0);
@@ -545,6 +548,9 @@ public class MultiGraphNode implements IElement {
 
     int aliasTableSize = StreamSerdeUtils.deserializeInt(input);
     if (aliasTableSize > 0) {
+      if (aliasTables == null) {
+        aliasTables = new HashMap<>();
+      }
       for (int i = 0; i < aliasTableSize; i++) {
         String key = new String(StreamSerdeUtils.deserializeBytes(input));
         AliasTable aliasTable = (AliasTable)StreamSerdeUtils.deserializeObject(input);

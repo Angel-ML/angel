@@ -24,7 +24,15 @@ public class TypeNeighbors implements IElement {
 
     @Override
     public Object deepClone() {
-        return typeNeighbors;
+        if (typeNeighbors == null) {
+            return new TypeNeighbors(null);
+        }
+        Int2ObjectOpenHashMap<long[]> clone = new Int2ObjectOpenHashMap<>(typeNeighbors.size());
+        for (Int2ObjectOpenHashMap.Entry<long[]> entry : typeNeighbors.int2ObjectEntrySet()) {
+            long[] neighbors = entry.getValue();
+            clone.put(entry.getIntKey(), neighbors == null ? null : neighbors.clone());
+        }
+        return new TypeNeighbors(clone);
     }
 
     @Override

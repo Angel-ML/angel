@@ -664,8 +664,9 @@ public class SampleUtils {
   public static long[] aliasTableSampling(long[] nodeNeighbors, AliasTable aliasTable, int count,
       long seed) {
     LongArrayList sampleNeighborsList = new LongArrayList();
+    Random random = new Random(seed);
     while (sampleNeighborsList.size() < count) {
-      int selected = aliasTableSampling(nodeNeighbors.length, aliasTable, seed);
+      int selected = aliasTableSampling(nodeNeighbors.length, aliasTable, random);
       sampleNeighborsList.add(nodeNeighbors[selected]);
     }
     return sampleNeighborsList.toLongArray();
@@ -674,8 +675,9 @@ public class SampleUtils {
   public static int[] aliasTableSampling(int[] nodeNeighbors, AliasTable aliasTable, int count,
       long seed) {
     IntArrayList sampleNeighborsList = new IntArrayList();
+    Random random = new Random(seed);
     while (sampleNeighborsList.size() < count) {
-      int selected = aliasTableSampling(nodeNeighbors.length, aliasTable, seed);
+      int selected = aliasTableSampling(nodeNeighbors.length, aliasTable, random);
       sampleNeighborsList.add(nodeNeighbors[selected]);
     }
     return sampleNeighborsList.toIntArray();
@@ -685,8 +687,9 @@ public class SampleUtils {
       int[] neighborsTypes, AliasTable aliasTable, int count, long seed) {
     LongArrayList sampleNeighborsList = new LongArrayList();
     IntArrayList sampleNeighborsTypesList = new IntArrayList();
+    Random random = new Random(seed);
     while (sampleNeighborsList.size() < count) {
-      int selected = aliasTableSampling(nodeNeighbors.length, aliasTable, seed);
+      int selected = aliasTableSampling(nodeNeighbors.length, aliasTable, random);
       sampleNeighborsList.add(nodeNeighbors[selected]);
       sampleNeighborsTypesList.add(neighborsTypes[selected]);
     }
@@ -698,8 +701,9 @@ public class SampleUtils {
       int[] neighborsTypes, AliasTable aliasTable, int count, long seed) {
     IntArrayList sampleNeighborsList = new IntArrayList();
     IntArrayList sampleNeighborsTypesList = new IntArrayList();
+    Random random = new Random(seed);
     while (sampleNeighborsList.size() < count) {
-      int selected = aliasTableSampling(nodeNeighbors.length, aliasTable, seed);
+      int selected = aliasTableSampling(nodeNeighbors.length, aliasTable, random);
       sampleNeighborsList.add(nodeNeighbors[selected]);
       sampleNeighborsTypesList.add(neighborsTypes[selected]);
     }
@@ -708,9 +712,17 @@ public class SampleUtils {
   }
 
   public static int aliasTableSampling(int len, AliasTable aliasTable, long seed) {
+    return aliasTableSampling(len, aliasTable, new Random(seed));
+  }
+
+  /**
+   * Draw one index. The caller owns {@code random} so that a loop drawing several samples keeps
+   * advancing the generator; rebuilding it from the seed for every draw made all draws return the
+   * same index.
+   */
+  public static int aliasTableSampling(int len, AliasTable aliasTable, Random random) {
     float[] accept = aliasTable.getAccept();
     int[] alias = aliasTable.getAlias();
-    Random random = new Random(seed);
     int selected = -1;
     if (len > 0 && accept.length > 0 && alias.length > 0) {
       if (len == 1) {
@@ -736,8 +748,9 @@ public class SampleUtils {
     int startPos;
     if (nodeNeighbors.getStorageType() == NeighborStorageType.LONGARRAY) {
       LongArrayList sampleNeighborsList = new LongArrayList();
+      Random random = new Random(seed);
       while (sampleNeighborsList.size() < count) {
-        startPos = aliasTableSampling(len, aliasTable, seed);
+        startPos = aliasTableSampling(len, aliasTable, random);
         sampleNeighborsList.add(((LongNeighbor) nodeNeighbors).getNodeIds()[startPos]);
         sampleNeighborsTypesList.add(neighborsTypes[startPos]);
         sampleedgeTypesList.add(edgeTypes[startPos]);
@@ -746,8 +759,9 @@ public class SampleUtils {
           sampleNeighborsTypesList.toIntArray(), sampleedgeTypesList.toIntArray());
     } else {
       IntArrayList sampleNeighborsList = new IntArrayList();
+      Random random = new Random(seed);
       while (sampleNeighborsList.size() < count) {
-        startPos = aliasTableSampling(len, aliasTable, seed);
+        startPos = aliasTableSampling(len, aliasTable, random);
         sampleNeighborsList.add(((IntNeighbor) nodeNeighbors).getNodeIds()[startPos]);
         sampleNeighborsTypesList.add(neighborsTypes[startPos]);
         sampleedgeTypesList.add(edgeTypes[startPos]);
@@ -766,8 +780,9 @@ public class SampleUtils {
 
     if (nodeNeighbors.getStorageType() == NeighborStorageType.LONGARRAY) {
       LongArrayList sampleNeighborsList = new LongArrayList();
+      Random random = new Random(seed);
       while (sampleNeighborsList.size() < count) {
-        startPos = aliasTableSampling(len, aliasTable, seed);
+        startPos = aliasTableSampling(len, aliasTable, random);
         sampleNeighborsList.add(((LongNeighbor) nodeNeighbors).getNodeIds()[startPos]);
         sampleFeatures[i] = nodeFeats[startPos];
         i++;
@@ -776,8 +791,9 @@ public class SampleUtils {
       return new Tuple2<>(new LongNeighbor(sampleNeighborsList.toLongArray()), sampleFeatures);
     } else {
       IntArrayList sampleNeighborsList = new IntArrayList();
+      Random random = new Random(seed);
       while (sampleNeighborsList.size() < count) {
-        startPos = aliasTableSampling(len, aliasTable, seed);
+        startPos = aliasTableSampling(len, aliasTable, random);
         sampleNeighborsList.add(((IntNeighbor) nodeNeighbors).getNodeIds()[startPos]);
         sampleFeatures[i] = nodeFeats[startPos];
         i++;
@@ -861,7 +877,11 @@ public class SampleUtils {
   }
 
   public static int rejectSampling(int len, float[] weights, long seed) {
-    Random r = new Random(seed);
+    return rejectSampling(len, weights, new Random(seed));
+  }
+
+  /** See {@link #aliasTableSampling(int, AliasTable, Random)} for why the caller owns random. */
+  public static int rejectSampling(int len, float[] weights, Random r) {
     int startPos = 0;
     boolean isAccept = false;
     int k = 10;
@@ -884,8 +904,9 @@ public class SampleUtils {
     int startPos;
     if (nodeNeighbors.getStorageType() == NeighborStorageType.LONGARRAY) {
       LongArrayList sampleNeighborsList = new LongArrayList();
+      Random random = new Random(seed);
       while (sampleNeighborsList.size() < count) {
-        startPos = rejectSampling(len, weights, seed);
+        startPos = rejectSampling(len, weights, random);
         sampleNeighborsList.add(((LongNeighbor) nodeNeighbors).getNodeIds()[startPos]);
         sampleNeighborsTypesList.add(neighborsTypes[startPos]);
         sampleedgeTypesList.add(edgeTypes[startPos]);
@@ -894,8 +915,9 @@ public class SampleUtils {
           sampleNeighborsTypesList.toIntArray(), sampleedgeTypesList.toIntArray());
     } else {
       IntArrayList sampleNeighborsList = new IntArrayList();
+      Random random = new Random(seed);
       while (sampleNeighborsList.size() < count) {
-        startPos = rejectSampling(len, weights, seed);
+        startPos = rejectSampling(len, weights, random);
         sampleNeighborsList.add(((IntNeighbor) nodeNeighbors).getNodeIds()[startPos]);
         sampleNeighborsTypesList.add(neighborsTypes[startPos]);
         sampleedgeTypesList.add(edgeTypes[startPos]);
@@ -914,8 +936,9 @@ public class SampleUtils {
 
     if (nodeNeighbors.getStorageType() == NeighborStorageType.LONGARRAY) {
       LongArrayList sampleNeighborsList = new LongArrayList();
+      Random random = new Random(seed);
       while (sampleNeighborsList.size() < count) {
-        startPos = rejectSampling(len, weights, seed);
+        startPos = rejectSampling(len, weights, random);
         sampleNeighborsList.add(((LongNeighbor) nodeNeighbors).getNodeIds()[startPos]);
         sampleFeatures[i] = nodeFeats[startPos];
         i++;
@@ -923,8 +946,9 @@ public class SampleUtils {
       return new Tuple2<>(new LongNeighbor(sampleNeighborsList.toLongArray()), sampleFeatures);
     } else {
       IntArrayList sampleNeighborsList = new IntArrayList();
+      Random random = new Random(seed);
       while (sampleNeighborsList.size() < count) {
-        startPos = rejectSampling(len, weights, seed);
+        startPos = rejectSampling(len, weights, random);
         sampleNeighborsList.add(((IntNeighbor) nodeNeighbors).getNodeIds()[startPos]);
         sampleFeatures[i] = nodeFeats[startPos];
         i++;

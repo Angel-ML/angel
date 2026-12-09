@@ -195,7 +195,7 @@ public class TypeNeighborElement implements IElement {
     if (type != null) {
       int[] newType = new int[type.length];
       int[] newIndptr = new int[indptr.length];
-      System.arraycopy(type, 0, newType, 0, data.length);
+      System.arraycopy(type, 0, newType, 0, type.length);
       System.arraycopy(indptr, 0, newIndptr, 0, indptr.length);
       if (accept != null) {
         float[] newAccept = new float[accept.length];

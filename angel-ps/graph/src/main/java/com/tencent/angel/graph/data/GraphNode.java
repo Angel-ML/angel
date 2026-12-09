@@ -296,7 +296,7 @@ public class GraphNode implements IElement {
     int[] cloneTrainEdgeLabels = null;
     if (trainEdgeLabels != null) {
       cloneTrainEdgeLabels = new int[trainEdgeLabels.length];
-      System.arraycopy(trainEdgeLabels, 0, cloneTrainEdges, 0, trainEdgeLabels.length);
+      System.arraycopy(trainEdgeLabels, 0, cloneTrainEdgeLabels, 0, trainEdgeLabels.length);
     }
 
     int[] cloneValidEdgeLabels = null;
@@ -375,7 +375,7 @@ public class GraphNode implements IElement {
 
     if (aliasTable != null) {
       ByteBufSerdeUtils.serializeBoolean(output, true);
-      aliasTable.serialize(output);
+      ByteBufSerdeUtils.serializeObject(output, aliasTable);
     } else {
       ByteBufSerdeUtils.serializeBoolean(output, false);
     }
@@ -553,7 +553,7 @@ public class GraphNode implements IElement {
       len += ByteBufSerdeUtils.serializedFloatsLen(labels);
     }
     if (aliasTable != null) {
-      len += aliasTable.bufferLen();
+      len += ByteBufSerdeUtils.serializedObjectLen(aliasTable);
     }
     if (trainEdges != null) {
       len += ByteBufSerdeUtils.serializedLongsLen(trainEdges);
@@ -643,7 +643,7 @@ public class GraphNode implements IElement {
 
     if (aliasTable != null) {
       StreamSerdeUtils.serializeBoolean(output, true);
-      aliasTable.serialize(output);
+      StreamSerdeUtils.serializeObject(output, aliasTable);
     } else {
       StreamSerdeUtils.serializeBoolean(output, false);
     }
@@ -734,6 +734,7 @@ public class GraphNode implements IElement {
     if (edgeFeaturesLen > 0) {
       edgeFeatures = new Feature[edgeFeaturesLen];
       for (int i = 0; i < edgeFeaturesLen; i++) {
+        edgeFeatures[i] = new Feature();
         edgeFeatures[i].deserialize(input);
       }
     }
