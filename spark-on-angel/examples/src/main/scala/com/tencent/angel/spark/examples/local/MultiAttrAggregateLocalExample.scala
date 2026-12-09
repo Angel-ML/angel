@@ -51,6 +51,9 @@ object MultiAttrAggregateLocalExample {
     // params for node attrs files
     // params for node attrs files, if has more than one directory, use comma to separate
     val nodeAttrPath = params.getOrElse("nodeAttrPath", null)
+    require(nodeAttrPath != null && nodeAttrPath.nonEmpty,
+      "nodeAttrPath is required: point it at the node attribute file(s), separated by comma, e.g. " +
+        "-nodeAttrPath data/bc/nodeAttr")
 
     val sc = start(mode)
     val cpDir = "cp"

@@ -18,7 +18,9 @@ object EGESExample {
   def main(args: Array[String]): Unit = {
     val params = ArgsUtil.parse(args)
     val mode = "local"
-    val input = params.getOrElse("input", "data/bc/edge")
+    // EGES expects "<src> <dst> <sideInfo>..." columns; this bundled file has 2 side info columns
+    // and a handful of edges, so the example finishes instead of scanning data/bc/edge.
+    val input = params.getOrElse("input", "data/eges/remap_neighbor_side_info.txt")
     val output = params.getOrElse("output", "model/eges")
     val matrixOutput = params.getOrElse("matrixOutput", "model/eges_matrix")
     val loadPath = params.getOrElse("loadPath", "")
@@ -33,7 +35,7 @@ object EGESExample {
     val saveModelInterval = params.getOrElse("saveModelInterval", "2").toInt
     val checkpointInterval = params.getOrElse("checkpointInterval", "5").toInt
     val weightedSI = params.getOrElse("weightedSI", "false").toBoolean // weight different SIs or not
-    val numWeightsSI = params.getOrElse("numWeightsSI", "4").toInt // number of SIs
+    val numWeightsSI = params.getOrElse("numWeightsSI", "2").toInt // number of SIs, matches the default input
     val needRemapping = params.getOrElse("needRemapping", "true").toBoolean
 
     val ss = startSS(mode)

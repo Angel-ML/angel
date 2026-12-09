@@ -28,13 +28,18 @@ import org.apache.spark.{SparkConf, SparkContext}
 object JsonExample {
 
   def main(args: Array[String]): Unit = {
-    PropertyConfigurator.configure("conf/log4j.properties")
     val params = ArgsUtil.parse(args)
+    // conf/log4j.properties is optional; configure() on a missing file throws FileNotFoundException.
+    val log4jConf = params.getOrElse("log4j.config", "conf/log4j.properties")
+    if (new java.io.File(log4jConf).isFile) {
+      PropertyConfigurator.configure(log4jConf)
+    }
     val input = params.getOrElse("input", "data/census/census_148d_train.libsvm")
     val output = params.getOrElse("output", "model/json")
     val modelPath = params.getOrElse("model", "")
     val actionType = params.getOrElse("action.type", "train")
-    val json = params.getOrElse("angel.ml.conf", "jsons/logreg.json")
+    // jsons/ used to be looked up at the repository root, where it does not exist.
+    val json = params.getOrElse("angel.ml.conf", "angel-ps/mllib/src/test/jsons/logreg.json")
 
     SharedConf.get().set("angel.ml.conf", json)
 

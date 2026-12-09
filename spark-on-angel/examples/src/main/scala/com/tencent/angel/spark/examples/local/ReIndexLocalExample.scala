@@ -32,9 +32,11 @@ object ReIndexLocalExample {
   def main(args: Array[String]): Unit = {
     val params = ArgsUtil.parse(args)
     val mode = params.getOrElse("mode", "local")
-    val input = params.getOrElse("input", "data/bc/edge")
-    val output = params.getOrElse("output", "model/reindex")
-    val nodesMapPath = params.getOrElse("nodesMapPath", null)
+    // Small default so the example finishes in seconds on a laptop; pass -input for a real graph.
+    val input = params.getOrElse("input", "data/bc/karate_club_network.txt")
+    val output = params.getOrElse("output", "model/reindex/encoded")
+    // The node map is written here so that DeIndexLocalExample can read it back.
+    val nodesMapPath = params.getOrElse("nodesMapPath", "model/reindex/map")
     val storageLevel = StorageLevel.fromString(params.getOrElse("storageLevel", "MEMORY_ONLY"))
     val batchSize = params.getOrElse("batchSize", "1000").toInt
     val psPartitionNum = params.getOrElse("psPartitionNum", "1").toInt
@@ -96,7 +98,8 @@ object ReIndexLocalExample {
     }
     val result = df.sparkSession.createDataFrame(retRDD, transformSchema(df.schema))
 
-    GraphIO.save(result, output)
+    // Space separated so that DeIndexLocalExample can read it back with its default separator.
+    GraphIO.save(result, output, " ")
     stop()
   }
 

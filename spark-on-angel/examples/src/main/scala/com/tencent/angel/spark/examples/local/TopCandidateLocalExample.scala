@@ -56,6 +56,9 @@ object TopCandidateLocalExample {
 
     // params for node attrs files
     val nodeAttrPath = params.getOrElse("nodeAttrPath", null)
+    require(nodeAttrPath != null && nodeAttrPath.nonEmpty,
+      "nodeAttrPath is required: point it at the node attribute file, e.g. " +
+        "-nodeAttrPath data/bc/nodeAttr")
     val nodeIdInAttrPath = params.getOrElse("nodeIdInAttrPath", "0").toInt
     // node attrs should be arranged in one column with a separation to distinguish each value
     val attrIndex = params.getOrElse("attrIndexCols", "1").toInt

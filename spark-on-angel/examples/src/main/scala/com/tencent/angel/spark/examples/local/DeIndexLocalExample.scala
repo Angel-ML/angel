@@ -31,9 +31,10 @@ object DeIndexLocalExample {
   def main(args: Array[String]): Unit = {
     val params = ArgsUtil.parse(args)
     val mode = params.getOrElse("mode", "local")
-    val input = params.getOrElse("input", "data/bc/edge")
+    // Consumes what ReIndexLocalExample produces by default, so that the pair runs out of the box.
+    val input = params.getOrElse("input", "model/reindex/encoded")
     val output = params.getOrElse("output", "model/deindex")
-    val nodesMapPath = params.getOrElse("nodesMapPath", null)
+    val nodesMapPath = params.getOrElse("nodesMapPath", "model/reindex/map")
     val storageLevel = StorageLevel.fromString(params.getOrElse("storageLevel", "MEMORY_ONLY"))
     val batchSize = params.getOrElse("batchSize", "1000").toInt
     val psPartitionNum = params.getOrElse("psPartitionNum", "1").toInt

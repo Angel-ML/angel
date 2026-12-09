@@ -104,7 +104,8 @@ object GBDTExample {
 
     val trainPath = params.getOrElse(AngelConf.ANGEL_TRAIN_DATA_PATH, "data/agaricus/agaricus_127d_train.libsvm")
     val validPath = params.getOrElse(AngelConf.ANGEL_VALIDATE_DATA_PATH, "data/agaricus/agaricus_127d_test.libsvm")
-    val modelPath = params.getOrElse("modelPath", "file:///model/gbdt")
+    // Relative paths: an absolute "/model" needs root privileges and fails on a normal account.
+    val modelPath = params.getOrElse("modelPath", "model/gbdt")
 
     @transient implicit val sc = new SparkContext(conf)
 
@@ -118,9 +119,9 @@ object GBDTExample {
     @transient val conf = new SparkConf().setMaster("local").setAppName("gbdt-predict")
     @transient implicit val sc = SparkContext.getOrCreate(conf)
 
-    val modelPath = params.getOrElse("modelPath", "file:///model/gbdt")
+    val modelPath = params.getOrElse("modelPath", "model/gbdt")
     val predictPath = params.getOrElse(AngelConf.ANGEL_PREDICT_DATA_PATH, "data/agaricus/agaricus_127d_test.libsvm")
-    val outputPath = params.getOrElse(AngelConf.ANGEL_PREDICT_PATH,"file:///predict/gbdt")
+    val outputPath = params.getOrElse(AngelConf.ANGEL_PREDICT_PATH,"model/gbdt-predict")
 
     val predictor = new GBDTPredictor
     predictor.loadModel(sc, modelPath)

@@ -34,7 +34,8 @@ object String2IntReIndexLocalExample {
     val sc = start(mode)
 
     val rawInput = params.getOrElse("rawInput", "data/bc/edge")
-    val sep = Delimiter.parse(params.getOrElse("sep", Delimiter.TAB))
+    // data/bc/edge is space separated; the old TAB default parsed every line as a single column.
+    val sep = Delimiter.parse(params.getOrElse("sep", Delimiter.SPACE))
     val encodedPath = params.getOrElse("encodedPath", "model/reindex/encoded")
     val decodedPath = params.getOrElse("decodedPath", "model/reindex/decoded")
     val mapPath = params.getOrElse("mapPath", "model/reindex/map")

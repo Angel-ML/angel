@@ -51,6 +51,9 @@ object MultiAttrHIndexLocalExample {
 
     // params for node attrs files
     val nodeAttrPath = params.getOrElse("nodeAttrPath", null)
+    require(nodeAttrPath != null && nodeAttrPath.nonEmpty,
+      "nodeAttrPath is required: point it at the node attribute file, e.g. " +
+        "-nodeAttrPath data/bc/nodeAttr")
     val nodeIdInAttrPath = params.getOrElse("nodeIdInAttrPath", "0").toInt
     // if has only one kind of attribution, use a number of int to represent the column id
     // else, use "-" to denote the start and end column id

@@ -33,7 +33,9 @@ object OnlineExample {
 
   def main(args: Array[String]): Unit = {
     val params = ArgsUtil.parse(args)
-    val input = params.getOrElse("input", "data/fm/census.train")
+    // The old default (data/fm/census.train) is not shipped with the repository. The "dummy"
+    // format below matches the .dummy variant of the bundled census data.
+    val input = params.getOrElse("input", "data/census/census_148d_train.dummy")
     val dataType = params.getOrElse(MLConf.ML_DATA_INPUT_FORMAT, "dummy")
     val features = params.getOrElse(MLConf.ML_FEATURE_INDEX_RANGE, "148").toInt
     val numField = params.getOrElse(MLConf.ML_FIELD_NUM, "13").toInt
@@ -81,7 +83,14 @@ object OnlineExample {
     learner.train(streams, model, 1)
 
     ssc.start()
-    ssc.awaitTermination()
+    // A streaming job never terminates by itself; bound the run so the example can be used as a
+    // smoke test (awaitTermination() used to hang forever).
+    val runSeconds = params.getOrElse("runSeconds", "60").toInt
+    println(s"streaming for at most $runSeconds seconds...")
+    ssc.awaitTerminationOrTimeout(runSeconds * 1000L)
+    ssc.stop(stopSparkContext = false, stopGracefully = true)
+    PSContext.stop()
+    sc.stop()
   }
 
 }

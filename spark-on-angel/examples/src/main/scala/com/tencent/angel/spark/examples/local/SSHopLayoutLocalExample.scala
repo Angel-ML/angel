@@ -31,11 +31,14 @@ object SSHopLayoutLocalExample {
     val mode = params.getOrElse("mode", "local")
     val sc = start(mode)
     
-    val input = params.getOrElse("input", "data/bc/edge")
+    // Small default so the example finishes quickly on a laptop; pass -input for a real graph.
+    val input = params.getOrElse("input", "data/bc/karate_club_network.txt")
     val srcNode = params.getOrElse("source", "0").toLong
     val ccInfoPath = params.getOrElse("ccInfoPath", "data/bc/label")
-    val isSingleCC = params.getOrElse("isSingleCC", "false").toBoolean
-    val partitionNum = params.getOrElse("partitionNum", "100").toInt
+    // The bundled graph is a single connected component, so no cc label file is needed; with
+    // matching-by-label the algorithm would keep iterating over nodes it can never label.
+    val isSingleCC = params.getOrElse("isSingleCC", "true").toBoolean
+    val partitionNum = params.getOrElse("partitionNum", "2").toInt
     val storageLevel = StorageLevel.fromString(params.getOrElse("storageLevel", "MEMORY_ONLY"))
     val batchSize = params.getOrElse("batchSize", "10000").toInt
     val output = params.getOrElse("output", "model/sshoplayout")

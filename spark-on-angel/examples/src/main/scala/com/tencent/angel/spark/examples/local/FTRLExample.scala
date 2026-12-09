@@ -73,7 +73,9 @@ object FTRLExample {
     val batchSize = params.getOrElse("batchSize", "100").toInt
     val partNum = params.getOrElse("partNum", "10").toInt
     val numEpoch = params.getOrElse("numEpoch", "3").toInt
-    val output = params.getOrElse("output", "file:///model")
+    // Relative path: an absolute "/model" needs root privileges and made the example hang in the
+    // save phase on a normal account.
+    val output = params.getOrElse("output", "model/ftrl")
     val modelPath = params.getOrElse("model", "")
 
     val withBalancePartition = params.getOrElse("balance", "false").toBoolean

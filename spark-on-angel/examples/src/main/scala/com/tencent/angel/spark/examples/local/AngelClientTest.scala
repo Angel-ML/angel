@@ -11,8 +11,12 @@ object AngelClientTest {
 
   def main(args: Array[String]): Unit = {
     val params = ArgsUtil.parse(args)
-    val psMasterIp = params.getOrElse("psMasterIp", "11.60.244.74")
-    val psMasterPort = params.getOrElse("psMasterPort", "21996").toInt
+    // This example talks to an already running Master, so both endpoints must be supplied; the
+    // hard-coded internal host that used to live here made it fail on every other machine.
+    require(params.contains("psMasterIp") && params.contains("psMasterPort"),
+      "psMasterIp and psMasterPort are required, e.g. -psMasterIp 127.0.0.1 -psMasterPort 19999")
+    val psMasterIp = params("psMasterIp")
+    val psMasterPort = params("psMasterPort").toInt
     val conf = new SparkConf()
     val psAgent = new PSAgent(psMasterIp, psMasterPort, 200)
     psAgent.initAndStart()

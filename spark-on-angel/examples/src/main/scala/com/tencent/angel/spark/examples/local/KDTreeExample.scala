@@ -68,7 +68,8 @@ object KDTreeExample {
     println(s"Hyper-parameters:\n$param")
 
     val trainPath = params.getOrElse(AngelConf.ANGEL_TRAIN_DATA_PATH, "data/gbt/kdtree_data_train.dense")
-    val modelPath = params.getOrElse("modelPath", "file:///model/kdtree")
+    // Relative paths: an absolute "/model" needs root privileges and fails on a normal account.
+    val modelPath = params.getOrElse("modelPath", "model/kdtree")
     val batchSize = params.getOrElse("batchSize", "100").toInt
     val numPsPartitions = params.getOrElse("numPsPartitions", "2").toInt
 
@@ -86,13 +87,14 @@ object KDTreeExample {
     @transient implicit val sc = SparkContext.getOrCreate(conf)
     sc.setLogLevel("ERROR")
 
-    val modelPath = params.getOrElse("modelPath", "file:///model/kdtree")
+    // Relative paths: an absolute "/model" needs root privileges and fails on a normal account.
+    val modelPath = params.getOrElse("modelPath", "model/kdtree")
     val nearestK = params.getOrElse("nearestK", "1").toInt
     val numPartitions = params.getOrElse("numPartitions", "2").toInt
     val isSimple = params.getOrElse("isSimple", "false").toBoolean
     val isGroupByCenter = params.getOrElse("isGroupByCenter", "false").toBoolean
     val predictPath = params.getOrElse(AngelConf.ANGEL_PREDICT_DATA_PATH, "data/gbt/kdtree_data_pred.dense")
-    val outputPath = params.getOrElse(AngelConf.ANGEL_PREDICT_PATH,"file:///predict/kdtree")
+    val outputPath = params.getOrElse(AngelConf.ANGEL_PREDICT_PATH,"model/kdtree-predict")
     val dataType = params.getOrElse(MLConf.ML_DATA_INPUT_FORMAT, "dense")
 
     val predictor = new KDTPredictor
