@@ -52,3 +52,16 @@ angel-format/target
 angel-ps/graph/target
 log/log
 
+# Local assistant / documentation caches
+.codebuddy/
+.codewiki/
+
+# Local document build workspaces
+tmp-*/
+
+# Local test data links and generated outputs
+data/mlTestData
+data/output/
+model/
+cp/
+

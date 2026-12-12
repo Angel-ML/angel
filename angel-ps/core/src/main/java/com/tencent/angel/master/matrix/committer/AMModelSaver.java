@@ -203,27 +203,54 @@ public class AMModelSaver extends AbstractService {
       public void run() {
         while (!stopped.get() && !Thread.interrupted()) {
           try {
-            lock.lock();
-            if (currentRequestId == -1 && waitingTasks.size() > 0) {
-              ModelSaveRunningContext runningContext = waitingTasks.remove(0);
-              save(runningContext);
-            }
-          } finally {
-            lock.unlock();
+            dispatchOne();
+          } catch (Throwable x) {
+            // The dispatcher must survive any failing request, otherwise all later saves queue
+            // forever.
+            LOG.error("Model save dispatcher caught an unexpected error", x);
           }
-        }
-
-        try {
-          Thread.sleep(100);
-        } catch (InterruptedException e) {
-          if (!stopped.get()) {
-            LOG.error("model save dispatcher is interrupt ", e);
+          try {
+            Thread.sleep(100);
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            break;
           }
         }
       }
     });
     dispatcher.setName("model save dispatcher");
     dispatcher.start();
+  }
+
+  /**
+   * Takes the next waiting save request (if any) and starts it. A request that cannot be split is
+   * marked FAILED and the saver returns to idle instead of poisoning the dispatcher thread.
+   */
+  private void dispatchOne() {
+    ModelSaveRunningContext runningContext = null;
+    lock.lock();
+    try {
+      if (currentRequestId != -1 || waitingTasks.isEmpty()) {
+        return;
+      }
+      runningContext = waitingTasks.remove(0);
+      save(runningContext);
+    } catch (Throwable x) {
+      LOG.error("Failed to start save request "
+          + (runningContext == null ? "?" : runningContext.getRequestId()), x);
+      if (runningContext != null) {
+        int requestId = runningContext.getRequestId();
+        ModelSaveResult result = results.get(requestId);
+        if (result != null) {
+          result.setState(SaveState.FAILED);
+          result.setMessage(StringUtils.stringifyException(x));
+        }
+        currentRequestId = -1;
+        receivedSubResult = 0;
+      }
+    } finally {
+      lock.unlock();
+    }
   }
 
   @Override
@@ -256,7 +283,7 @@ public class AMModelSaver extends AbstractService {
   public boolean isSaving() {
     try {
       lock.lock();
-      return currentRequestId > 0;
+      return currentRequestId != -1;
     } finally {
       lock.unlock();
     }
@@ -808,11 +835,14 @@ public class AMModelSaver extends AbstractService {
 
     Path psMetaFilePath = new Path(serverMatrixPath, ModelFilesConstent.psModelMetaFileName);
 
+    PSMatrixFilesMeta serverMatrixMeta = new PSMatrixFilesMeta();
     try {
       FSDataInputStream input = fs.open(psMetaFilePath);
-      PSMatrixFilesMeta serverMatrixMeta = new PSMatrixFilesMeta();
-      serverMatrixMeta.read(input);
-      input.close();
+      try {
+        serverMatrixMeta.read(input);
+      } finally {
+        input.close();
+      }
       fs.delete(psMetaFilePath, false);
 
       matrixMeta.merge(serverMatrixMeta);
@@ -848,11 +878,12 @@ public class AMModelSaver extends AbstractService {
         ModelCombineOp op =
             new ModelCombineOp(saveContext, errorLogs, 0, saveContext.getMatricesContext().size(),
                 tmpCombinePath, fs);
-        fileOpExecutor = new IOExecutors(context.getConf()
+        final IOExecutors executor = new IOExecutors(context.getConf()
             .getInt(AngelConf.ANGEL_AM_MATRIX_DISKIO_WORKER_POOL_SIZE,
                 AngelConf.DEFAULT_ANGEL_AM_MATRIX_DISKIO_WORKER_POOL_SIZE));
-        fileOpExecutor.init();
-        fileOpExecutor.start();
+        fileOpExecutor = executor;
+        executor.init();
+        executor.start();
 
         try {
           fileOpExecutor.execute(op);
@@ -872,6 +903,10 @@ public class AMModelSaver extends AbstractService {
           saveFailed(result, StringUtils.stringifyException(x));
         } finally {
           clean(saveContext);
+          // The pool is created per save: releasing it here avoids leaking one thread pool
+          // for every model save / checkpoint. Shut down this save's own pool, not the field,
+          // which may already belong to the next save.
+          executor.shutdown();
         }
       }
     });
@@ -968,7 +1003,10 @@ public class AMModelSaver extends AbstractService {
   }
 
   private void finalCommit(Path tmpCombinePath, Path outputPath, FileSystem fs) throws IOException {
+    com.tencent.angel.security.ModelPathGuard.ensureSafeOverwrite(fs, outputPath);
     HdfsUtil.rename(tmpCombinePath, outputPath, fs);
+    com.tencent.angel.security.ModelPathGuard
+        .writeOwnership(fs, outputPath, context.getConf());
     LOG.info("final commit from " + tmpCombinePath + " to " + outputPath);
   }
 }

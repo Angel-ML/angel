@@ -4,7 +4,6 @@ import com.tencent.angel.common.ByteBufSerdeUtils;
 import com.tencent.angel.common.StreamSerdeUtils;
 import com.tencent.angel.ps.storage.vector.element.IElement;
 import io.netty.buffer.ByteBuf;
-
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -23,7 +22,10 @@ public class AliasTable implements IElement {
   }
 
   public AliasTable(float[] accept, int[] alias) {
-    assert (accept.length == alias.length);
+    // The no-arg constructor (used by every reflective deserializer) passes two nulls, so the
+    // length check must tolerate the "empty table" state; dereferencing here made
+    // ByteBufSerdeUtils.deserializeObject fail for every node that carries an alias table.
+    assert accept == null || alias == null || accept.length == alias.length;
     this.alias = alias;
     this.accept = accept;
   }

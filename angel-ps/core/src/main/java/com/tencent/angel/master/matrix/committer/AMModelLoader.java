@@ -115,7 +115,7 @@ public class AMModelLoader {
   public boolean isLoading() {
     try {
       lock.lock();
-      return currentRequestId > 0;
+      return currentRequestId != -1;
     } finally {
       lock.unlock();
     }
@@ -132,20 +132,32 @@ public class AMModelLoader {
       LOG.info(
         "Start to execute load request " + loadContext + " with request id=" + currentRequestId);
 
-      // Split the user request to sub-requests to pss
-      currentSubLoadContexts = split(currentRequestId, loadContext);
-      subResults = new HashMap<>(currentSubLoadContexts.size());
-      for (Map.Entry<ParameterServerId, PSMatricesLoadContext> entry : currentSubLoadContexts
-        .entrySet()) {
-        subResults.put(entry.getKey(), new PSMatricesLoadResult(entry.getValue().getRequestId(),
-          entry.getValue().getSubRequestId(), LoadState.INIT));
-      }
-      receivedSubResult = 0;
+      try {
+        // Split the user request to sub-requests to pss
+        currentSubLoadContexts = split(currentRequestId, loadContext);
+        subResults = new HashMap<>(currentSubLoadContexts.size());
+        for (Map.Entry<ParameterServerId, PSMatricesLoadContext> entry : currentSubLoadContexts
+            .entrySet()) {
+          subResults.put(entry.getKey(),
+              new PSMatricesLoadResult(entry.getValue().getRequestId(),
+                  entry.getValue().getSubRequestId(), LoadState.INIT));
+        }
+        receivedSubResult = 0;
 
-      loadContexts.put(currentRequestId, loadContext);
-      results.put(currentRequestId, new ModelLoadResult(currentRequestId));
-      results.get(currentRequestId).setState(LoadState.LOADING);
-      return currentRequestId;
+        loadContexts.put(currentRequestId, loadContext);
+        results.put(currentRequestId, new ModelLoadResult(currentRequestId));
+        results.get(currentRequestId).setState(LoadState.LOADING);
+        return currentRequestId;
+      } catch (IOException | RuntimeException e) {
+        // The request was never handed to any PS: roll the bookkeeping back so that a later
+        // load is not rejected with "Angel is loading now" forever.
+        loadContexts.remove(currentRequestId);
+        results.remove(currentRequestId);
+        currentRequestId = -1;
+        receivedSubResult = 0;
+        currentSubLoadContexts = null;
+        throw e;
+      }
     } finally {
       lock.unlock();
     }
@@ -320,6 +332,8 @@ public class AMModelLoader {
     Path metaFilePath = new Path(matrixPath, ModelFilesConstent.modelMetaFileName);
     MatrixFilesMeta matrixFilesMeta = new MatrixFilesMeta();
     FileSystem fs = metaFilePath.getFileSystem(context.getConf());
+    com.tencent.angel.security.ModelPathGuard.checkOwnership(fs,
+        new Path(modelLoadContext.getLoadPath()), context.getConf());
     if (fs.exists(metaFilePath)) {
       FSDataInputStream input = fs.open(metaFilePath);
       try {
